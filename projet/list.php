@@ -103,6 +103,9 @@ $search_opp_status = GETPOST("search_opp_status", 'alpha');
 $search_opp_percent = GETPOST("search_opp_percent", 'alpha');
 $search_opp_amount = GETPOST("search_opp_amount", 'alpha');
 $search_budget_amount = GETPOST("search_budget_amount", 'alpha');
+$search_invoice_total = GETPOST('search_invoice_total', 'alpha');
+$search_invoice_paid = GETPOST('search_invoice_paid', 'alpha');
+$search_invoice_due = GETPOST('search_invoice_due', 'alpha');
 $search_public = GETPOST("search_public", 'int');
 $search_project_user = GETPOST('search_project_user', 'int');
 $search_project_contact = GETPOST('search_project_contact', 'int');
@@ -220,6 +223,10 @@ $arrayfields['commercial'] = array('label'=>$langs->trans("SaleRepresentativesOf
 $arrayfields['c.assigned'] = array('label'=>$langs->trans("AssignedTo"), 'checked'=>1, 'position'=>120);
 $arrayfields['opp_weighted_amount'] = array('label'=>$langs->trans('OpportunityWeightedAmountShort'), 'checked'=>0, 'enabled'=>(empty($conf->global->PROJECT_USE_OPPORTUNITIES) ? 0 : 1), 'position'=>106);
 $arrayfields['u.login'] = array('label'=>"Author", 'checked'=>-1, 'position'=>165);
+// Montants factures clients rattachees au projet (montant facture, encaisse, creance)
+$arrayfields['invoice_total'] = array('label'=>'Montant Facturé (TTC)', 'checked'=>1, 'position'=>111);
+$arrayfields['invoice_paid'] = array('label'=>'Montant Encaissé', 'checked'=>1, 'position'=>112);
+$arrayfields['invoice_due'] = array('label'=>'Créance (reste à encaisser)', 'checked'=>1, 'position'=>113);
 // Force some fields according to search_usage filter...
 if (GETPOST('search_usage_opportunity')) {
 	//$arrayfields['p.usage_opportunity']['visible'] = 1;	// Not require, filter on search_opp_status is enough
@@ -274,6 +281,9 @@ if (empty($reshook)) {
 		$search_opp_amount = '';
 		$search_opp_percent = '';
 		$search_budget_amount = '';
+		$search_invoice_total = '';
+		$search_invoice_paid = '';
+		$search_invoice_due = '';
 		$search_public = "";
 		$search_sale = "";
 		$search_project_user = '';
@@ -427,8 +437,14 @@ $varpage = empty($contextpage) ? $_SERVER["PHP_SELF"] : $contextpage;
 $selectedfields = $form->multiSelectArrayWithCheckbox('selectedfields', $arrayfields, $varpage); // This also change content of $arrayfields
 
 $distinct = 'DISTINCT'; // We add distinct until we have added a protection to be sure a contact of a project and task is only once.
+// Montants des factures clients validees rattachees au projet (sous-requetes: pas de doublon de lignes)
+$sqlinvtotal = "(SELECT COALESCE(SUM(fi.total_ttc), 0) FROM ".MAIN_DB_PREFIX."facture as fi WHERE fi.fk_projet = p.rowid AND fi.fk_statut IN (1, 2) AND fi.entity IN (".getEntity('invoice')."))";
+$sqlinvpaid = "(SELECT COALESCE(SUM(pfi.amount), 0) FROM ".MAIN_DB_PREFIX."paiement_facture as pfi INNER JOIN ".MAIN_DB_PREFIX."facture as fp ON fp.rowid = pfi.fk_facture WHERE fp.fk_projet = p.rowid AND fp.fk_statut IN (1, 2) AND fp.entity IN (".getEntity('invoice')."))";
+$sqlinvdue = "(".$sqlinvtotal." - ".$sqlinvpaid.")";
+
 $sql = "SELECT ".$distinct." p.rowid as id, p.ref, p.title, p.fk_statut as status, p.fk_opp_status, p.public, p.fk_user_creat,";
 $sql .= " p.datec as date_creation, p.dateo as date_start, p.datee as date_end, p.opp_amount, p.opp_percent, (p.opp_amount*p.opp_percent/100) as opp_weighted_amount, p.tms as date_update, p.budget_amount,";
+$sql .= " ".$sqlinvtotal." as invoice_total, ".$sqlinvpaid." as invoice_paid, ".$sqlinvdue." as invoice_due,";
 $sql .= " p.usage_opportunity, p.usage_task, p.usage_bill_time, p.usage_organize_event,";
 $sql .= " p.email_msgid, p.import_key,";
 $sql .= " p.accept_conference_suggestions, p.accept_booth_suggestions, p.price_registration, p.price_booth,";
@@ -578,6 +594,15 @@ if ($search_opp_amount != '') {
 }
 if ($search_budget_amount != '') {
 	$sql .= natural_search('p.budget_amount', $search_budget_amount, 1);
+}
+if ($search_invoice_total != '') {
+	$sql .= natural_search($sqlinvtotal, $search_invoice_total, 1);
+}
+if ($search_invoice_paid != '') {
+	$sql .= natural_search($sqlinvpaid, $search_invoice_paid, 1);
+}
+if ($search_invoice_due != '') {
+	$sql .= natural_search($sqlinvdue, $search_invoice_due, 1);
 }
 if ($search_usage_opportunity != '' && $search_usage_opportunity >= 0) {
 	$sql .= natural_search('p.usage_opportunity', $search_usage_opportunity, 2);
@@ -867,6 +892,15 @@ if ($search_opp_amount != '') {
 }
 if ($search_budget_amount != '') {
 	$param .= '&search_budget_amount='.urlencode($search_budget_amount);
+}
+if ($search_invoice_total != '') {
+	$param .= '&search_invoice_total='.urlencode($search_invoice_total);
+}
+if ($search_invoice_paid != '') {
+	$param .= '&search_invoice_paid='.urlencode($search_invoice_paid);
+}
+if ($search_invoice_due != '') {
+	$param .= '&search_invoice_due='.urlencode($search_invoice_due);
 }
 if ($search_usage_task != '') {
 	$param .= '&search_usage_task='.urlencode($search_usage_task);
@@ -1167,6 +1201,13 @@ if (!empty($arrayfields['p.budget_amount']['checked'])) {
 	print '<input type="text" class="flat" name="search_budget_amount" size="4" value="'.$search_budget_amount.'">';
 	print '</td>';
 }
+foreach (array('invoice_total', 'invoice_paid', 'invoice_due') as $keyinv) {
+	if (!empty($arrayfields[$keyinv]['checked'])) {
+		print '<td class="liste_titre nowrap right">';
+		print '<input type="text" class="flat" name="search_'.$keyinv.'" size="4" value="'.dol_escape_htmltag(${'search_'.$keyinv}).'">';
+		print '</td>';
+	}
+}
 if (!empty($arrayfields['p.usage_opportunity']['checked'])) {
 	print '<td class="liste_titre nowrap right">';
 	print $form->selectyesno('search_usage_opportunity', $search_usage_opportunity, 1, false, 1);
@@ -1312,6 +1353,11 @@ if (!empty($arrayfields['opp_weighted_amount']['checked'])) {
 }
 if (!empty($arrayfields['p.budget_amount']['checked'])) {
 	print_liste_field_titre($arrayfields['p.budget_amount']['label'], $_SERVER["PHP_SELF"], 'p.budget_amount', "", $param, '', $sortfield, $sortorder, 'right ');
+}
+foreach (array('invoice_total', 'invoice_paid', 'invoice_due') as $keyinv) {
+	if (!empty($arrayfields[$keyinv]['checked'])) {
+		print_liste_field_titre($arrayfields[$keyinv]['label'], $_SERVER["PHP_SELF"], $keyinv, "", $param, '', $sortfield, $sortorder, 'right ');
+	}
 }
 if (!empty($arrayfields['p.usage_opportunity']['checked'])) {
 	print_liste_field_titre($arrayfields['p.usage_opportunity']['label'], $_SERVER["PHP_SELF"], 'p.usage_opportunity', "", $param, '', $sortfield, $sortorder, 'right ');
@@ -1714,6 +1760,27 @@ while ($i < $imaxinloop) {
 			}
 			if (!$i) {
 				$totalarray['pos'][$totalarray['nbfield']] = 'p.budget_amount';
+			}
+		}
+		// Montant facture / encaisse / creance
+		foreach (array('invoice_total', 'invoice_paid', 'invoice_due') as $keyinv) {
+			if (!empty($arrayfields[$keyinv]['checked'])) {
+				$valinv = (float) $obj->$keyinv;
+				print '<td class="right nowraponall">';
+				if ($valinv != 0) {
+					$styleinv = ($keyinv == 'invoice_paid' ? ' style="color: green;"' : ($keyinv == 'invoice_due' && $valinv > 0 ? ' style="color: #c0392b;"' : ''));
+					print '<span class="amount"'.$styleinv.'>'.price($valinv, 0, $langs, 1, -1, -1, $conf->currency).'</span>';
+				}
+				print '</td>';
+				if (empty($totalarray['val'][$keyinv])) {
+					$totalarray['val'][$keyinv] = $valinv;
+				} else {
+					$totalarray['val'][$keyinv] += $valinv;
+				}
+				if (!$i) {
+					$totalarray['nbfield']++;
+					$totalarray['pos'][$totalarray['nbfield']] = $keyinv;
+				}
 			}
 		}
 		// Usage opportunity
