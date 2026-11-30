@@ -1,0 +1,22 @@
+# Dolibarr language file - fr_FR - aiassistant
+AiAssistantDescription=Assistant IA (Gemini) qui répond aux questions sur le logiciel à partir des données de la base
+AiAssistantDescriptionLong=Assistant conversationnel basé sur Google Gemini. Il interroge la base Dolibarr en lecture seule (clients, factures, projets, stocks, paiements...) et répond en français avec des chiffres réels.
+AiAssistantMenu=Assistant IA
+AiAssistantTitle=Assistant IA - posez une question sur vos données
+AiAssistantSetup=Configuration de l'assistant IA
+AiAssistantApiKey=Clé API Gemini
+AiAssistantApiKeyHelp=Clé créée dans Google AI Studio. Elle est enregistrée dans la base (jamais dans le code). Laissez vide pour conserver la clé actuelle.
+AiAssistantModel=Modèle Gemini
+AiAssistantMaxRows=Lignes max par requête
+AiAssistantKeySet=Clé enregistrée
+AiAssistantKeyMissing=Aucune clé enregistrée
+AiAssistantTest=Tester la connexion
+AiAssistantTestOk=Connexion à Gemini réussie
+AiAssistantPrivacy=Confidentialité : les questions et les données lues dans la base sont envoyées à Google. L'offre gratuite de l'API Gemini peut utiliser ces contenus pour améliorer les produits Google. N'utilisez-la qu'avec des données dont vous acceptez l'envoi, ou passez à l'offre payante.
+AiAssistantReadOnly=Lecture seule : l'assistant ne peut rien modifier. Mots de passe, clés API et table de configuration sont inaccessibles.
+AiAssistantPlaceholder=Ex : quel est le montant facturé et encaissé par projet ce mois-ci ? Quelles factures clients sont impayées ?
+AiAssistantAsk=Envoyer
+AiAssistantClear=Nouvelle conversation
+AiAssistantThinking=Analyse des données en cours...
+AiAssistantQueries=Requêtes SQL utilisées
+AiAssistantNoKey=La clé API Gemini n'est pas configurée. Un administrateur doit la saisir dans la configuration du module.
