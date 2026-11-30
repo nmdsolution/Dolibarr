@@ -31,7 +31,7 @@ $langs->loadLangs(array("aiassistant@aiassistant"));
 
 header('Content-Type: application/json; charset=utf-8');
 
-if (!$user->hasRight('aiassistant', 'use')) {
+if (!$user->admin && !$user->hasRight('aiassistant', 'use')) {
 	http_response_code(403);
 	print json_encode(array('error' => 'Accès refusé'));
 	exit;

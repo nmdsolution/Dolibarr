@@ -20,3 +20,4 @@ AiAssistantClear=Nouvelle conversation
 AiAssistantThinking=Analyse des données en cours...
 AiAssistantQueries=Requêtes SQL utilisées
 AiAssistantNoKey=La clé API Gemini n'est pas configurée. Un administrateur doit la saisir dans la configuration du module.
+AiAssistantOpen=Ouvrir l'assistant IA

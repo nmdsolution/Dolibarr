@@ -90,7 +90,7 @@ class modAiAssistant extends DolibarrModules
 			'langs' => 'aiassistant@aiassistant',
 			'position' => 300,
 			'enabled' => '$conf->aiassistant->enabled',
-			'perms' => '$user->rights->aiassistant->use',
+			'perms' => '$user->admin || $user->rights->aiassistant->use',
 			'target' => '',
 			'user' => 0,
 		);

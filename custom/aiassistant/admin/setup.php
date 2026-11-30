@@ -54,6 +54,7 @@ if ($action == 'test' && GETPOST('token') == newToken()) {
 llxHeader('', $langs->trans("AiAssistantSetup"));
 print load_fiche_titre($langs->trans("AiAssistantSetup"), '<a href="'.DOL_URL_ROOT.'/admin/modules.php">'.$langs->trans("BackToModuleList").'</a>', 'title_setup');
 
+print '<div class="center"><a class="butAction" href="'.dol_buildpath('/aiassistant/index.php', 1).'">'.img_picto('', 'generic', 'class="pictofixedwidth"').$langs->trans("AiAssistantOpen").'</a></div><br>';
 print '<div class="warning">'.$langs->trans("AiAssistantPrivacy").'</div><br>';
 print '<div class="info">'.$langs->trans("AiAssistantReadOnly").'</div><br>';
 print $testmsg;

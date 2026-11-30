@@ -18,7 +18,7 @@ if (!$res) {
 
 $langs->loadLangs(array("aiassistant@aiassistant"));
 
-if (!$user->hasRight('aiassistant', 'use')) {
+if (!$user->admin && !$user->hasRight('aiassistant', 'use')) {
 	accessforbidden();
 }
 
