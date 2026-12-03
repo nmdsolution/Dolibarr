@@ -154,7 +154,7 @@ class FormTicket
 		global $conf, $langs, $user, $hookmanager;
 
 		// Load translation files required by the page
-		$langs->loadLangs(array('other', 'mails', 'ticket'));
+		$langs->loadLangs(array('other', 'mails', 'ticket', 'projects'));
 
 		$form = new Form($this->db);
 		$formcompany = new FormCompany($this->db);
@@ -647,6 +647,15 @@ class FormTicket
 		if (empty($reshook)) {
 			print $ticketstat->showOptionals($extrafields, 'create');
 		}
+		$time_spent_hours   = GETPOSTISSET('time_spent_hours')   ? (int) GETPOST('time_spent_hours', 'int')   : 0;
+		$time_spent_minutes = GETPOSTISSET('time_spent_minutes') ? (int) GETPOST('time_spent_minutes', 'int') : 0;
+		print '<tr>';
+		print '<td class="titlefield">'.$langs->trans("TimeSpent").'</td>';
+		print '<td>';
+		print '<input type="number" name="time_spent_hours"   value="'.max(0, $time_spent_hours).'"              min="0"       style="width:70px;"> '.$langs->trans("HourShort").' ';
+		print '<input type="number" name="time_spent_minutes" value="'.max(0, min(59, $time_spent_minutes)).'" min="0" max="59" style="width:70px;"> min';
+		print '</td>';
+		print '</tr>';
 
 		print '</table>';
 

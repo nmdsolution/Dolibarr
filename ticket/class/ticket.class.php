@@ -134,6 +134,11 @@ class Ticket extends CommonObject
 	public $timing;
 
 	/**
+	 * @var int Time spent on ticket in seconds
+	 */
+	public $time_spent;
+
+	/**
 	 * @var string Type code
 	 */
 	public $type_code;
@@ -468,7 +473,8 @@ class Ticket extends CommonObject
 			$sql .= "date_close,";
 			$sql .= "entity,";
 			$sql .= "notify_tiers_at_create,";
-			$sql .= "ip";
+			$sql .= "ip,";
+			$sql .= "time_spent";
 			$sql .= ") VALUES (";
 			$sql .= " ".(!isset($this->ref) ? '' : "'".$this->db->escape($this->ref)."'").",";
 			$sql .= " ".(!isset($this->track_id) ? 'NULL' : "'".$this->db->escape($this->track_id)."'").",";
@@ -494,6 +500,7 @@ class Ticket extends CommonObject
 			$sql .= ", ".((int) $conf->entity);
 			$sql .= ", ".(!isset($this->notify_tiers_at_create) ? '1' : "'".$this->db->escape($this->notify_tiers_at_create)."'");
 			$sql .= ", ".(!isset($this->ip) ? 'NULL' : "'".$this->db->escape($this->ip)."'");
+			$sql .= ", ".(isset($this->time_spent) && $this->time_spent > 0 ? (int) $this->time_spent : '0');
 			$sql .= ")";
 
 			$this->db->begin();
@@ -605,6 +612,7 @@ class Ticket extends CommonObject
 		$sql .= " t.date_last_msg_sent,";
 		$sql .= " t.date_close,";
 		$sql .= " t.tms,";
+		$sql .= " t.time_spent,";
 		$sql .= " type.label as type_label, category.label as category_label, severity.label as severity_label";
 		$sql .= " FROM ".MAIN_DB_PREFIX."ticket as t";
 		$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."c_ticket_type as type ON type.code=t.type_code";
@@ -651,6 +659,7 @@ class Ticket extends CommonObject
 				$this->resolution = $obj->resolution;
 				$this->progress = $obj->progress;
 				$this->timing = $obj->timing;
+				$this->time_spent = (int) $obj->time_spent;
 
 				$this->type_code = $obj->type_code;
 				// Si traduction existe, on l'utilise, sinon on prend le libelle par defaut
@@ -934,15 +943,15 @@ class Ticket extends CommonObject
 		}
 
 		if (isset($this->type_code)) {
-			$this->timing = trim($this->type_code);
+			$this->type_code = trim($this->type_code);
 		}
 
 		if (isset($this->category_code)) {
-			$this->timing = trim($this->category_code);
+			$this->category_code = trim($this->category_code);
 		}
 
 		if (isset($this->severity_code)) {
-			$this->timing = trim($this->severity_code);
+			$this->severity_code = trim($this->severity_code);
 		}
 
 		// Check parameters
@@ -968,7 +977,8 @@ class Ticket extends CommonObject
 		$sql .= " datec=".(dol_strlen($this->datec) != 0 ? "'".$this->db->idate($this->datec)."'" : 'null').",";
 		$sql .= " date_read=".(dol_strlen($this->date_read) != 0 ? "'".$this->db->idate($this->date_read)."'" : 'null').",";
 		$sql .= " date_last_msg_sent=".(dol_strlen($this->date_last_msg_sent) != 0 ? "'".$this->db->idate($this->date_last_msg_sent)."'" : 'null').",";
-		$sql .= " date_close=".(dol_strlen($this->date_close) != 0 ? "'".$this->db->idate($this->date_close)."'" : 'null')."";
+		$sql .= " date_close=".(dol_strlen($this->date_close) != 0 ? "'".$this->db->idate($this->date_close)."'" : 'null').",";
+		$sql .= " time_spent=".(isset($this->time_spent) ? (int) $this->time_spent : '0');
 		$sql .= " WHERE rowid=".((int) $this->id);
 
 		$this->db->begin();

@@ -47,7 +47,7 @@ if (isModEnabled('contrat')) {
 }
 
 // Load translation files required by the page
-$langs->loadLangs(array("companies", "other", "ticket"));
+$langs->loadLangs(array("companies", "other", "ticket", "projects"));
 
 // Get parameters
 $id        = GETPOST('id', 'int');
@@ -227,6 +227,11 @@ if (empty($reshook)) {
 			}
 
 			$object->fk_project = $projectid;
+
+			// Temps consommé
+			$time_spent_hours   = max(0, (int) GETPOST('time_spent_hours', 'int'));
+			$time_spent_minutes = max(0, min(59, (int) GETPOST('time_spent_minutes', 'int')));
+			$object->time_spent = ($time_spent_hours * 3600) + ($time_spent_minutes * 60);
 
 			$id = $object->create($user);
 			if ($id <= 0) {
@@ -527,6 +532,26 @@ if (empty($reshook)) {
 		}
 	}
 
+	// Temps consommé - mise à jour
+	if ($action == 'set_time_spent' && $user->rights->ticket->write) {
+		if ($object->fetch(GETPOST('id', 'int'), '', GETPOST('track_id', 'alpha')) >= 0) {
+			$time_spent_hours   = max(0, (int) GETPOST('time_spent_hours', 'int'));
+			$time_spent_minutes = max(0, min(59, (int) GETPOST('time_spent_minutes', 'int')));
+			$object->time_spent = ($time_spent_hours * 3600) + ($time_spent_minutes * 60);
+
+			$ret = $object->update($user);
+			if ($ret > 0) {
+				setEventMessages($langs->trans('RecordSaved'), null, 'mesgs');
+				$url = 'card.php?track_id='.$object->track_id;
+				header("Location: ".$url);
+				exit();
+			} else {
+				setEventMessages($object->error, $object->errors, 'errors');
+			}
+		}
+		$action = 'view';
+	}
+
 	if ($action == 'set_categories' && $user->rights->ticket->write) {
 		if ($object->fetch(GETPOST('id', 'int'), '', GETPOST('track_id', 'alpha')) >= 0) {
 			$result = $object->setCategories(GETPOST('categories', 'array'));
@@ -792,7 +817,7 @@ if ($action == 'create' || $action == 'presend') {
 	print $form->buttonsSaveCancel();
 
 	print '</form>'; */
-} elseif (empty($action) || $action == 'view' || $action == 'addlink' || $action == 'dellink' || $action == 'presend' || $action == 'presend_addmessage' || $action == 'close' || $action == 'abandon' || $action == 'delete' || $action == 'editcustomer' || $action == 'progression' || $action == 'categories' || $action == 'reopen'
+} elseif (empty($action) || $action == 'view' || $action == 'addlink' || $action == 'dellink' || $action == 'presend' || $action == 'presend_addmessage' || $action == 'close' || $action == 'abandon' || $action == 'delete' || $action == 'editcustomer' || $action == 'progression' || $action == 'edit_time_spent' || $action == 'categories' || $action == 'reopen'
 	|| $action == 'editsubject' || $action == 'edit_extras' || $action == 'update_extras' || $action == 'edit_extrafields' || $action == 'set_extrafields' || $action == 'classify' || $action == 'sel_contract' || $action == 'edit_message_init' || $action == 'set_status' || $action == 'dellink') {
 	if ($res > 0) {
 		// or for unauthorized internals users
@@ -1104,6 +1129,38 @@ if ($action == 'create' || $action == 'presend') {
 			print '</form>';
 		} else {
 			print($object->progress > 0 ? $object->progress : '0').'%';
+		}
+		print '</td>';
+		print '</tr>';
+
+		// Temps consommé
+		print '<tr><td>';
+		print '<table class="nobordernopadding centpercent"><tr><td class="nowrap">';
+		print $langs->trans('TimeSpent').'</td><td class="left">';
+		print '</td>';
+		if ($action != 'edit_time_spent' && isset($object->status) && $object->status < $object::STATUS_CLOSED && !$user->socid && $user->rights->ticket->write) {
+			print '<td class="right"><a class="editfielda" href="'.$url_page_current.'?action=edit_time_spent&token='.newToken().'&track_id='.urlencode($object->track_id).'">'.img_edit($langs->trans('Modify')).'</a></td>';
+		}
+		print '</tr></table>';
+		print '</td><td>';
+		if ($user->rights->ticket->write && $action == 'edit_time_spent') {
+			$ts_hours   = isset($object->time_spent) ? floor($object->time_spent / 3600) : 0;
+			$ts_minutes = isset($object->time_spent) ? floor(($object->time_spent % 3600) / 60) : 0;
+			print '<form action="'.$url_page_current.'" method="post">';
+			print '<input type="hidden" name="token" value="'.newToken().'">';
+			print '<input type="hidden" name="track_id" value="'.$track_id.'">';
+			print '<input type="hidden" name="id" value="'.$object->id.'">';
+			print '<input type="hidden" name="action" value="set_time_spent">';
+			print '<input type="number" name="time_spent_hours"   value="'.$ts_hours.'"   min="0"       style="width:65px;"> h ';
+			print '<input type="number" name="time_spent_minutes" value="'.$ts_minutes.'" min="0" max="59" style="width:65px;"> min ';
+			print '<input type="submit" class="button button-edit small" value="'.$langs->trans('Modify').'">';
+			print '</form>';
+		} else {
+			if (!empty($object->time_spent) && $object->time_spent > 0) {
+				print convertSecondToTime($object->time_spent, 'all');
+			} else {
+				print '<span class="opacitymedium">0h 00min</span>';
+			}
 		}
 		print '</td>';
 		print '</tr>';

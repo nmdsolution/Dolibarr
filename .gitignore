@@ -5,3 +5,6 @@ conf/conf.php
 *.tar
 *.tgz
 logs/
+
+# Les scripts SQL des modules custom sont necessaires a leur activation
+!custom/*/sql/*.sql
