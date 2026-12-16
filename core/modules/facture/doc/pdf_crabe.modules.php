@@ -1644,18 +1644,14 @@ class pdf_crabe extends ModelePDFFactures
 
 		$pdf->SetXY($this->marge_gauche, $posy);
 
-		// Head Paper
-		$headerImage = DOL_DOCUMENT_ROOT.'/docs/header.jpg';
-		if (is_readable($headerImage))
-			{
-			    $height = pdf_getHeightForLogo($headerImage) + 10;
-			    if (pdf_kms_bands_enabled()) {
-			        // New KMS header: top band is printed by pdf_pagehead(), logo at the left
-			        pdf_kms_logo($pdf, $this->marge_gauche, 4, 20);
-			    } else {
-			        $pdf->Image($headerImage, $this->marge_gauche, $posy - 7, $this->page_largeur, $height); // width=0 (auto)
-			    }
-			}
+		// Head Paper: header image of this instance, or else company logo (see pdf_brand_header)
+		if (pdf_kms_bands_enabled()) {
+			// Top band is printed by pdf_pagehead(), logo at the left
+			pdf_kms_logo($pdf, $this->marge_gauche, 4, 20);
+			$height = 24;
+		} else {
+			$height = pdf_brand_header($pdf, $this->marge_gauche, $posy - 7, $this->page_largeur - $this->marge_gauche - $this->marge_droite);
+		}
 		$posy = $height;
 		// Keep the document title below the KMS top band
 		if (pdf_kms_bands_enabled() && $posy < 28) {
@@ -1979,20 +1975,16 @@ class pdf_crabe extends ModelePDFFactures
 		$posy += 25;
 		$pdf->SetXY(80, $posy);
 		$pdf->SetX(80);
-		$pdf->Multicell(40, 5, $outputlangs->transnoentities("CustomerApreciation"), 0, 'C');
+		$pdf->Multicell(40, 5, $outputlangs->transnoentities("CustomerApreciation", $this->emetteur->name), 0, 'C');
 		$pdf->SetTextColor(0, 0, 0);
 		//:close
 		$posy += 13;
-		$footerImage = DOL_DOCUMENT_ROOT.'/docs/footer.jpg';
-		if (is_readable($footerImage))
-		{
-			$height = pdf_getHeightForLogo($footerImage);
-			$height += 5;
-			if (pdf_kms_bands_enabled()) {
-				pdf_kms_footer_band($pdf);
-			} else {
-				$pdf->Image($footerImage, $this->marge_gauche, $posy, $this->page_largeur - 20, $height); // width=0 (auto)
-			}
+		// Footer image of this instance, or else the standard footer (company legal information)
+		if (pdf_kms_bands_enabled()) {
+			pdf_kms_footer_band($pdf);
+		} elseif (!pdf_brand_footer($pdf, $this->marge_gauche, $posy, $this->page_largeur - 20)) {
+			$showdetails = getDolGlobalInt('MAIN_GENERATE_DOCUMENTS_SHOW_FOOT_DETAILS', 0);
+			return pdf_pagefoot($pdf, $outputlangs, 'INVOICE_FREE_TEXT', $this->emetteur, $this->marge_basse, $this->marge_gauche, $this->page_hauteur, $object, $showdetails, $hidefreetext);
 		}
 		//return pdf_pagefoot($pdf, $outputlangs, 'INVOICE_FREE_TEXT', $this->emetteur, $this->marge_basse, $this->marge_gauche, $this->page_hauteur, $object, $showdetails, $hidefreetext);
 	}

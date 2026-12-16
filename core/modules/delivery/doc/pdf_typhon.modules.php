@@ -521,9 +521,9 @@ class pdf_typhon extends ModelePDFDeliveryOrder
 		$pdf->SetTextColor(0, 0, 0);
 		$pdf->SetFont('', '', $default_font_size - 1);
 
-		// Signature KMS
+		// Signature societe
 		$pdf->SetXY($xleft, $posy);
-		$pdf->MultiCell($larg_sign, 4, $outputlangs->transnoentities("SignatureCompanyNameAndSignature"), 0, 'L');
+		$pdf->MultiCell($larg_sign, 4, $outputlangs->transnoentities("SignatureCompanyNameAndSignature", $mysoc->name), 0, 'L');
 		$pdf->Rect($xleft, $posy + 5, $larg_sign, 15);
 
 		// Signature Client
@@ -541,7 +541,7 @@ class pdf_typhon extends ModelePDFDeliveryOrder
 
 		$pdf->SetTextColor(200, 0, 0);
 		$pdf->SetXY($xtext, $pdf->GetY() + 2);
-		$pdf->MultiCell($wtext, 4, $outputlangs->transnoentities("CustomerApreciation"), 0, 'C');
+		$pdf->MultiCell($wtext, 4, $outputlangs->transnoentities("CustomerApreciation", $mysoc->name), 0, 'C');
 		$pdf->SetTextColor(0, 0, 0);
 	}
 
@@ -645,17 +645,13 @@ class pdf_typhon extends ModelePDFDeliveryOrder
 
 		$pdf->SetXY(0, 0);
 
-		// ---- Image d'en-tête KMS ----
-		$headerImage = DOL_DOCUMENT_ROOT.'/docs/header.jpg';
-		$height = 0;
-		if (is_readable($headerImage)) {
-			$height = pdf_getHeightForLogo($headerImage);
-			if (pdf_kms_bands_enabled()) {
-				// New KMS header: top band is printed by pdf_pagehead(), logo at the left
-				pdf_kms_logo($pdf, $this->marge_gauche, 4, 20);
-			} else {
-				$pdf->Image($headerImage, $this->marge_gauche, $posy - 7, $this->page_largeur - 20, $height);
-			}
+		// ---- En-tete: image de l'instance, sinon logo de la societe (voir pdf_brand_header) ----
+		if (pdf_kms_bands_enabled()) {
+			// Top band is printed by pdf_pagehead(), logo at the left
+			pdf_kms_logo($pdf, $this->marge_gauche, 4, 20);
+			$height = 24;
+		} else {
+			$height = pdf_brand_header($pdf, $this->marge_gauche, $posy - 7, $this->page_largeur - 20);
 		}
 
 		$posy = $height + 2;
@@ -824,18 +820,14 @@ class pdf_typhon extends ModelePDFDeliveryOrder
 
 		$default_font_size = pdf_getPDFFontSize($outputlangs);
 
-		// ---- Image de pied de page KMS ----
+		// ---- Pied de page: image de l'instance, sinon pied standard (mentions legales de la societe) ----
 		// (la zone de signatures est dans _tableau_info, sous le tableau)
 		$posy = $this->page_hauteur - 22;
-		$footerImage = DOL_DOCUMENT_ROOT.'/docs/footer.jpg';
-		if (is_readable($footerImage)) {
-			$height = pdf_getHeightForLogo($footerImage);
-			$height += 5;
-			if (pdf_kms_bands_enabled()) {
-				pdf_kms_footer_band($pdf);
-			} else {
-				$pdf->Image($footerImage, $this->marge_gauche, $posy, $this->page_largeur - 20, $height);
-			}
+		if (pdf_kms_bands_enabled()) {
+			pdf_kms_footer_band($pdf);
+		} elseif (!pdf_brand_footer($pdf, $this->marge_gauche, $posy, $this->page_largeur - 20)) {
+			$showdetails = getDolGlobalInt('MAIN_GENERATE_DOCUMENTS_SHOW_FOOT_DETAILS', 0);
+			return pdf_pagefoot($pdf, $outputlangs, 'DELIVERY_FREE_TEXT', $this->emetteur, $this->marge_basse, $this->marge_gauche, $this->page_hauteur, $object, $showdetails, $hidefreetext);
 		}
 	}
 }

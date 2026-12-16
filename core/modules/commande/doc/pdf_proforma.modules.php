@@ -115,7 +115,7 @@ class pdf_proforma extends pdf_eratosthene
 
 		$pdf->SetTextColor(200, 0, 0);
 		$pdf->SetXY($xtext, $pdf->GetY() + 2);
-		$pdf->MultiCell($wtext, 4, $outputlangs->transnoentities("CustomerApreciation"), 0, 'C');
+		$pdf->MultiCell($wtext, 4, $outputlangs->transnoentities("CustomerApreciation", $this->emetteur->name), 0, 'C');
 		$pdf->SetTextColor(0, 0, 0);
 
 		return $footerheight;

@@ -9,10 +9,10 @@ Branche : `feature/lekolos-port-kms` (base : `feature/lekolosv1`, Dolibarr 17.0.
 | Module StockAlert (seuils, reliquats, widget accueil, PDF) | `custom/stockalert/` | 88ea89ba, tickets 44 à 48 |
 | Module ProjectAnalytic (dépenses analytiques, lignes de détail, produit) | `custom/projectanalytic/` | 32076c16, 0652789d, afaddc2f, 0fdd75a0, tickets 54 et 56 |
 | Module SupplierInvFields (Client et Tag sur factures fournisseur) | `custom/supplierinvfields/` | 5241820a, ticket 53 |
-| Module KmsPdfBands (bandeaux haut/bas sur les PDF) | `custom/kmspdfbands/`, `core/lib/pdf.lib.php`, `theme/common/kms/` | 63026b7d, 5335d9c9, ticket 52 |
+| Module KmsPdfBands (bandeaux haut/bas sur les PDF) | `custom/kmspdfbands/`, `core/lib/pdf.lib.php` | 63026b7d, 5335d9c9, ticket 52 |
 | Module AiAssistant (assistant Gemini en lecture seule) | `custom/aiassistant/` | 0f9ba6e2, 903fbf06 et dernières modifications non commitées |
 | PDF bon de livraison Typhon, proforma, eratosthene | `core/modules/delivery/doc/pdf_typhon.modules.php`, `core/modules/commande/doc/` | 7251dfd3, tickets 49 et 50 |
-| PDF facture (crabe), facture fournisseur (canelle), commande fournisseur (muscadet) : en-tête/pied image + slogan + bandeaux | `core/modules/.../doc/`, `docs/header.jpg`, `docs/footer.jpg` | production KMS + 5335d9c9 |
+| PDF facture (crabe), facture fournisseur (canelle), commande fournisseur (muscadet) : en-tête/pied image + slogan + bandeaux | `core/modules/.../doc/` (images par instance, voir plus bas) | production KMS + 5335d9c9 |
 | Traductions bon de livraison / signatures | `langs/*/sendings.lang` | 7251dfd3 |
 | Photo de profil utilisateur (message d'erreur, pas de photo fantôme) | `user/card.php` | 1ce8501c, ticket 55 |
 | Statistiques : espace avant `<?php` qui renvoyait au login | `statistiques/top_produits.php`, `statistiques/delai_paiement_client.php` | 903fbf06 |
@@ -38,6 +38,14 @@ L'assistant IA utilise le nom de la société configurée dans Dolibarr (au lieu
 3. AiAssistant : saisir la clé API Gemini dans la page de configuration du module.
 4. KmsPdfBands : à activer seulement si les bandeaux doivent apparaître sur les PDF.
 
-## Identité visuelle
+## Identité visuelle (en-têtes et pieds de page PDF)
 
-Les images `docs/header.jpg`, `docs/footer.jpg` et `theme/common/kms/*.png`, ainsi que les textes `TagLine`, `CustomerApreciation` et `SignatureCompanyNameAndSignature` (`langs/*/sendings.lang`), sont ceux de KMS (NUI, RC, adresse, site). Ce sont les mêmes images que dans l'ancienne version Lekolos (`main`). Pour une identité Lekolos, remplacer ces fichiers par des images de même nom et adapter ces trois textes.
+Aucune image KMS n'est livrée dans ce dépôt. Les modèles facture (crabe), bon de livraison (typhon), facture fournisseur (canelle) et commande fournisseur (muscadet) prennent l'identité de la société configurée dans Dolibarr (Accueil > Configuration > Société/Organisation) :
+
+- En-tête : image `pdf_header.png` (ou `.jpg`) si elle existe, sinon le logo de la société.
+- Pied de page : image `pdf_footer.png` (ou `.jpg`) si elle existe, sinon le pied de page standard de Dolibarr (nom, adresse, identifiants professionnels de la société).
+- Avec le module KmsPdfBands : `pdf_header_band.png`, `pdf_footer_band.png` et `pdf_logo.png` (sinon le logo de la société).
+
+Ces images se déposent sur chaque serveur dans `documents/mycompany/logos/` (hors du code source), avec une largeur de page A4 pour l'en-tête et le pied.
+
+Textes (`langs/*/sendings.lang`) : `CustomerApreciation` (« Be a %s customer ») et `SignatureCompanyNameAndSignature` (« %s (Nom et signature) ») reprennent le nom de la société. `TagLine` (slogan santé) est commun aux deux sociétés ; à modifier si besoin.

@@ -725,8 +725,8 @@ function pdf_kms_bands_enabled()
  */
 function pdf_kms_header_band(&$pdf)
 {
-	$file = DOL_DOCUMENT_ROOT.'/theme/common/kms/kms_header_band.png';
-	if (!pdf_kms_bands_enabled() || !is_readable($file)) {
+	$file = pdf_brand_file('pdf_header_band');
+	if (!pdf_kms_bands_enabled() || !$file) {
 		return 0;
 	}
 	$w = 112;
@@ -742,8 +742,8 @@ function pdf_kms_header_band(&$pdf)
  */
 function pdf_kms_footer_band(&$pdf)
 {
-	$file = DOL_DOCUMENT_ROOT.'/theme/common/kms/kms_footer_band.png';
-	if (!pdf_kms_bands_enabled() || !is_readable($file)) {
+	$file = pdf_brand_file('pdf_footer_band');
+	if (!pdf_kms_bands_enabled() || !$file) {
 		return 0;
 	}
 	$h = 23.1;
@@ -762,11 +762,105 @@ function pdf_kms_footer_band(&$pdf)
  */
 function pdf_kms_logo(&$pdf, $x = 10, $y = 6, $h = 20)
 {
-	$file = DOL_DOCUMENT_ROOT.'/theme/common/kms/kms_logo.png';
-	if (!is_readable($file)) {
+	$file = pdf_brand_file('pdf_logo');
+	if (!$file) {
+		$file = pdf_brand_company_logo();
+	}
+	if (!$file) {
 		return 0;
 	}
 	$pdf->Image($file, $x, $y, 0, $h);
+	return 1;
+}
+
+/**
+ *	Return the branding image of this instance for PDF documents, or '' if there is none.
+ *	Images are per instance (not in the source code), in documents/mycompany/logos/:
+ *	pdf_header, pdf_footer, pdf_header_band, pdf_footer_band, pdf_logo (.png, .jpg or .jpeg).
+ *
+ *	@param	string	$name	Base name of the image, without extension
+ *	@return	string			Full path of the image, or '' if missing
+ */
+function pdf_brand_file($name)
+{
+	global $conf;
+
+	$dir = !empty($conf->mycompany->multidir_output[$conf->entity]) ? $conf->mycompany->multidir_output[$conf->entity] : $conf->mycompany->dir_output;
+	if (empty($dir)) {
+		return '';
+	}
+	foreach (array('png', 'jpg', 'jpeg') as $ext) {
+		$file = $dir.'/logos/'.$name.'.'.$ext;
+		if (is_readable($file)) {
+			return $file;
+		}
+	}
+	return '';
+}
+
+/**
+ *	Return the company logo set in Home > Setup > Company, or '' if there is none.
+ *
+ *	@return	string			Full path of the logo, or ''
+ */
+function pdf_brand_company_logo()
+{
+	global $conf, $mysoc;
+
+	if (!empty($conf->global->PDF_DISABLE_MYCOMPANY_LOGO) || empty($mysoc->logo)) {
+		return '';
+	}
+	$dir = !empty($conf->mycompany->multidir_output[$conf->entity]) ? $conf->mycompany->multidir_output[$conf->entity] : $conf->mycompany->dir_output;
+	$file = $dir.'/logos/'.$mysoc->logo;
+	if (empty($conf->global->MAIN_PDF_USE_LARGE_LOGO) && !empty($mysoc->logo_small) && is_readable($dir.'/logos/thumbs/'.$mysoc->logo_small)) {
+		$file = $dir.'/logos/thumbs/'.$mysoc->logo_small;
+	}
+	return is_readable($file) ? $file : '';
+}
+
+/**
+ *	Print the page header of the custom templates: the instance header image (pdf_header)
+ *	over the page width, or else the company logo at the left.
+ *
+ *	@param	TCPDF	$pdf		Object PDF
+ *	@param	float	$x			Left position (mm)
+ *	@param	float	$y			Top position (mm)
+ *	@param	float	$width		Width of the header image (mm)
+ *	@return	float				Bottom position (mm) of what was printed, so the title goes below it
+ */
+function pdf_brand_header(&$pdf, $x, $y, $width)
+{
+	$file = pdf_brand_file('pdf_header');
+	if ($file) {
+		$height = pdf_getHeightForLogo($file) + 10;
+		$pdf->Image($file, $x, $y, $width, $height);
+		return $y + $height;
+	}
+	$logo = pdf_brand_company_logo();
+	if ($logo) {
+		$height = pdf_getHeightForLogo($logo);
+		$pdf->Image($logo, $x, $y, 0, $height);
+		return $y + $height;
+	}
+	return $y;
+}
+
+/**
+ *	Print the instance footer image (pdf_footer) at the given position.
+ *
+ *	@param	TCPDF	$pdf		Object PDF
+ *	@param	float	$x			Left position (mm)
+ *	@param	float	$y			Top position (mm)
+ *	@param	float	$width		Width (mm)
+ *	@return	int					1 if printed, 0 if there is no footer image (use the standard footer instead)
+ */
+function pdf_brand_footer(&$pdf, $x, $y, $width)
+{
+	$file = pdf_brand_file('pdf_footer');
+	if (!$file) {
+		return 0;
+	}
+	$pdf->Image($file, $x, $y, $width, pdf_getHeightForLogo($file) + 5);
 	return 1;
 }
 
