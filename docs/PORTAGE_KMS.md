@@ -46,6 +46,6 @@ Aucune image KMS n'est livrée dans ce dépôt. Les modèles facture (crabe), bo
 - Pied de page : image `pdf_footer.png` (ou `.jpg`) si elle existe, sinon le pied de page standard de Dolibarr (nom, adresse, identifiants professionnels de la société).
 - Avec le module KmsPdfBands : `pdf_header_band.png`, `pdf_footer_band.png` et `pdf_logo.png` (sinon le logo de la société).
 
-Ces images se déposent sur chaque serveur dans `documents/mycompany/logos/` (hors du code source), avec une largeur de page A4 pour l'en-tête et le pied.
+Les bandeaux Lekolos (`pdf_header.png`, `pdf_footer.png`, faits à partir du logo Lekolos) sont livrés dans `theme/common/brand/`. Une image de même nom déposée sur le serveur dans `documents/mycompany/logos/` est prioritaire (pour changer de bandeau sans toucher au code). Les images sont affichées sur la largeur de la page en gardant leurs proportions.
 
 Textes (`langs/*/sendings.lang`) : `CustomerApreciation` (« Be a %s customer ») et `SignatureCompanyNameAndSignature` (« %s (Nom et signature) ») reprennent le nom de la société. `TagLine` (slogan santé) est commun aux deux sociétés ; à modifier si besoin.

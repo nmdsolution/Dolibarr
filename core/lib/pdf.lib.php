@@ -786,13 +786,13 @@ function pdf_brand_file($name)
 	global $conf;
 
 	$dir = !empty($conf->mycompany->multidir_output[$conf->entity]) ? $conf->mycompany->multidir_output[$conf->entity] : $conf->mycompany->dir_output;
-	if (empty($dir)) {
-		return '';
-	}
-	foreach (array('png', 'jpg', 'jpeg') as $ext) {
-		$file = $dir.'/logos/'.$name.'.'.$ext;
-		if (is_readable($file)) {
-			return $file;
+	// 1. Image of this instance (documents/mycompany/logos), 2. image shipped with the code (theme/common/brand)
+	foreach (array($dir.'/logos', DOL_DOCUMENT_ROOT.'/theme/common/brand') as $branddir) {
+		foreach (array('png', 'jpg', 'jpeg') as $ext) {
+			$file = $branddir.'/'.$name.'.'.$ext;
+			if (is_readable($file)) {
+				return $file;
+			}
 		}
 	}
 	return '';
@@ -832,7 +832,7 @@ function pdf_brand_header(&$pdf, $x, $y, $width)
 {
 	$file = pdf_brand_file('pdf_header');
 	if ($file) {
-		$height = pdf_getHeightForLogo($file) + 10;
+		$height = pdf_brand_image_height($file, $width);
 		$pdf->Image($file, $x, $y, $width, $height);
 		return $y + $height;
 	}
@@ -860,8 +860,24 @@ function pdf_brand_footer(&$pdf, $x, $y, $width)
 	if (!$file) {
 		return 0;
 	}
-	$pdf->Image($file, $x, $y, $width, pdf_getHeightForLogo($file) + 5);
+	$pdf->Image($file, $x, $y, $width, pdf_brand_image_height($file, $width));
 	return 1;
+}
+
+/**
+ *	Height (mm) of an image printed at the given width, keeping its proportions.
+ *
+ *	@param	string	$file		Full path of the image
+ *	@param	float	$width		Printed width (mm)
+ *	@return	float				Printed height (mm)
+ */
+function pdf_brand_image_height($file, $width)
+{
+	$size = @getimagesize($file);
+	if (empty($size[0]) || empty($size[1])) {
+		return pdf_getHeightForLogo($file);
+	}
+	return $width * $size[1] / $size[0];
 }
 
 /**
