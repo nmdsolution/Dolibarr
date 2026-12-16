@@ -113,7 +113,7 @@ class pdf_proforma extends pdf_eratosthene
 		$pdf->SetXY($xtext, $ytext);
 		$pdf->MultiCell($wtext, 4, $outputlangs->transnoentities("TagLine"), 0, 'C');
 
-		$pdf->SetTextColor(200, 0, 0);
+		$pdf->SetTextColor(0, 104, 170); // Bleu Lekolos
 		$pdf->SetXY($xtext, $pdf->GetY() + 2);
 		$pdf->MultiCell($wtext, 4, $outputlangs->transnoentities("CustomerApreciation", $this->emetteur->name), 0, 'C');
 		$pdf->SetTextColor(0, 0, 0);

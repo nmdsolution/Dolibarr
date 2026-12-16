@@ -1392,11 +1392,11 @@ class pdf_muscadet extends ModelePDFSuppliersOrders
 		$pdf->SetXY(50, $posy + 10);
 		$pdf->MultiCell(100, 5, $outputlangs->transnoentities("TagLine"), 0, 'C');
 		$pdf->SetFont('', 'b', $default_font_size);
-		$pdf->SetTextColor(200, 0, 0);
+		$pdf->SetTextColor(0, 104, 170); // Bleu Lekolos
 		$posy += 25;
-		$pdf->SetXY(80, $posy);
-		$pdf->SetX(80);
-		$pdf->Multicell(35, 5, $outputlangs->transnoentities("CustomerApreciation", $this->emetteur->name), 0, 'C');
+		$pdf->SetXY(50, $posy);
+		$pdf->SetX(50);
+		$pdf->Multicell(110, 5, $outputlangs->transnoentities("CustomerApreciation", $this->emetteur->name), 0, 'C');
 		$pdf->SetFont('', '', $default_font_size - 2);
 		$pdf->SetTextColor(0, 0, 0);
 		//:close

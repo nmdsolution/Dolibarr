@@ -77,6 +77,7 @@ DetailWarehouseFormat= W:%s (Qté : %d)
 
 # Bon de livraison / reception
 BonDeLivraison=Bon de livraison
+BonDeLivraisonNonValide=Bon de livraison non validé
 QtyDelivered=Qté livrée
 TagLine=We are helping to save lives by providing YOU the best and most affordable health solutions
 CustomerApreciation=Be amongst the best\nBe a %s customer

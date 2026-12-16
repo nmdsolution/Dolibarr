@@ -539,7 +539,7 @@ class pdf_typhon extends ModelePDFDeliveryOrder
 		$pdf->SetXY($xtext, $posy + 23);
 		$pdf->MultiCell($wtext, 4, $outputlangs->transnoentities("TagLine"), 0, 'C');
 
-		$pdf->SetTextColor(200, 0, 0);
+		$pdf->SetTextColor(0, 104, 170); // Bleu Lekolos
 		$pdf->SetXY($xtext, $pdf->GetY() + 2);
 		$pdf->MultiCell($wtext, 4, $outputlangs->transnoentities("CustomerApreciation", $mysoc->name), 0, 'C');
 		$pdf->SetTextColor(0, 0, 0);
@@ -675,7 +675,7 @@ class pdf_typhon extends ModelePDFDeliveryOrder
 			$pdf->MultiCell(100, 4, $outputlangs->transnoentities("Date")." : ".dol_print_date($object->date_delivery, "%d %b %Y", false, $outputlangs, true), '', 'R');
 		} else {
 			$pdf->SetTextColor(255, 0, 0);
-			$pdf->MultiCell(100, 4, $outputlangs->transnoentities("DeliveryNotValidated"), '', 'R');
+			$pdf->MultiCell(100, 4, $outputlangs->transnoentities("BonDeLivraisonNonValide"), '', 'R');
 			$pdf->SetTextColor(0, 0, 60);
 		}
 

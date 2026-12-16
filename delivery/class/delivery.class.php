@@ -512,6 +512,13 @@ class Delivery extends CommonObject
 					}
 				}
 			}
+			// Numbering module not set or file missing (ex: old Dolibarr 12 name mod_livraison_jade):
+			// the delivery can't get its final reference, so tell it instead of doing nothing.
+			$this->db->rollback();
+			$langs->load("errors");
+			$this->error = $langs->trans("ErrorModuleSetupNotComplete", $langs->transnoentitiesnoconv("Sendings"))." (DELIVERY_ADDON_NUMBER)";
+			dol_syslog(get_class($this)."::valid ".$this->error, LOG_ERR);
+			return -1;
 		} else {
 			$this->error = "Non autorise";
 			dol_syslog(get_class($this)."::valid ".$this->error, LOG_ERR);
