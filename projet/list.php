@@ -737,6 +737,23 @@ if (empty($conf->global->MAIN_DISABLE_FULL_SCANLIST)) {
 	$db->free($resql);
 }
 
+// Statistique: projets enregistres vs projets gagnes (statut d'opportunite WON), avec les memes filtres que la liste
+$stat_registered = 0;
+$stat_won = 0;
+$stat_lost = 0;
+$sqlforstats = preg_replace('/^'.preg_quote($sqlfields, '/').'/', "SELECT COUNT(DISTINCT p.rowid) as nb_registered, COUNT(DISTINCT CASE WHEN cls.code = 'WON' THEN p.rowid END) as nb_won, COUNT(DISTINCT CASE WHEN cls.code = 'LOST' THEN p.rowid END) as nb_lost", $sql);
+$sqlforstats = preg_replace('/GROUP BY .*$/', '', $sqlforstats);
+$resqlstats = $db->query($sqlforstats);
+if ($resqlstats) {
+	$objstats = $db->fetch_object($resqlstats);
+	$stat_registered = (int) $objstats->nb_registered;
+	$stat_won = (int) $objstats->nb_won;
+	$stat_lost = (int) $objstats->nb_lost;
+	$db->free($resqlstats);
+} else {
+	dol_syslog("projet/list.php stats: ".$db->lasterror(), LOG_WARNING);
+}
+
 // Complete request and execute it with limit
 $sql .= $db->order($sortfield, $sortorder);
 if ($limit) {
@@ -995,6 +1012,18 @@ if ($search_project_user == $user->id) {
 }
 
 print_barre_liste($form->textwithpicto($title, $texthelp), $page, $_SERVER["PHP_SELF"], $param, $sortfield, $sortorder, $massactionbutton, $num, $nbtotalofrecords, 'project', 0, $newcardbutton, '', $limit, 0, 0, 1);
+
+// Statistique projets enregistres vs gagnes (selon les filtres de la liste)
+$stat_rate = ($stat_registered > 0) ? round(100 * $stat_won / $stat_registered, 1) : 0;
+print '<div class="div-table-responsive-no-min marginbottomonly">';
+print '<table class="noborder centpercent">';
+print '<tr class="oddeven">';
+print '<td class="nowrap"><span class="fas fa-folder fa-fw"></span> Projets enregistrés : <span class="badge badge-info">'.$stat_registered.'</span></td>';
+print '<td class="nowrap"><span class="fas fa-trophy fa-fw"></span> Projets gagnés : <span class="badge badge-success">'.$stat_won.'</span> <span class="opacitymedium">(perdus : '.$stat_lost.')</span></td>';
+print '<td class="nowrap"><span class="fas fa-percent fa-fw"></span> Taux de réussite (gagnés / enregistrés) : <strong style="color: green;">'.price($stat_rate, 0, $langs, 1, 1, 1).' %</strong></td>';
+print '</tr>';
+print '</table>';
+print '</div>';
 
 
 $topicmail = "Information";

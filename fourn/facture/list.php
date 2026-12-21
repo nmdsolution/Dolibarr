@@ -192,8 +192,8 @@ $arrayfields = array(
 	'f.total_localtax1'=>array('label'=>$langs->transcountry("AmountLT1", $mysoc->country_code), 'checked'=>0, 'enabled'=>$mysoc->localtax1_assuj == "1", 'position'=>95),
 	'f.total_localtax2'=>array('label'=>$langs->transcountry("AmountLT2", $mysoc->country_code), 'checked'=>0, 'enabled'=>$mysoc->localtax2_assuj == "1", 'position'=>100),
 	'f.total_ttc'=>array('label'=>"AmountTTC", 'checked'=>0, 'position'=>115),
-	'dynamount_payed'=>array('label'=>"Paid", 'checked'=>0, 'position'=>116),
-	'rtp'=>array('label'=>"Rest", 'checked'=>0, 'position'=>117),
+	'dynamount_payed'=>array('label'=>"AlreadyPaid", 'checked'=>1, 'position'=>116),	// Affiche par defaut, avec total en bas de liste
+	'rtp'=>array('label'=>"RemainderToPay", 'checked'=>1, 'position'=>117),		// Affiche par defaut, avec total en bas de liste
 	'f.multicurrency_code'=>array('label'=>'Currency', 'checked'=>0, 'enabled'=>(!isModEnabled("multicurrency") ? 0 : 1)),
 	'f.multicurrency_tx'=>array('label'=>'CurrencyRate', 'checked'=>0, 'enabled'=>(!isModEnabled("multicurrency") ? 0 : 1)),
 	'f.multicurrency_total_ht'=>array('label'=>'MulticurrencyAmountHT', 'checked'=>0, 'enabled'=>(!isModEnabled("multicurrency") ? 0 : 1)),
@@ -1376,6 +1376,8 @@ if ($num > 0) {
 	$totalarray['val']['f.total_localtax1']=0;
 	$totalarray['val']['f.total_localtax1']=0;
 	$totalarray['val']['f.total_ttc']=0;
+	$totalarray['val']['totalam'] = 0;	// Total Deja regle
+	$totalarray['val']['rtp'] = 0;		// Total Reste a payer
 
 	while ($i < min($num, $limit)) {
 		$obj = $db->fetch_object($resql);
