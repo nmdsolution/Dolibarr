@@ -508,9 +508,12 @@ $stats_sql = "SELECT COUNT(DISTINCT p.rowid) as total_projects,
               SUM(CASE WHEN p.opp_amount IS NOT NULL AND p.opp_amount > 0 THEN p.opp_amount ELSE 0 END) as total_opp_amount,
               SUM(CASE WHEN p.opp_amount IS NOT NULL AND p.opp_percent IS NOT NULL THEN (p.opp_amount * p.opp_percent / 100) ELSE 0 END) as total_weighted_amount,
               SUM(CASE WHEN p.budget_amount IS NOT NULL AND p.budget_amount > 0 THEN p.budget_amount ELSE 0 END) as total_budget,
-              SUM(CASE WHEN p.fk_statut = 0 THEN 1 ELSE 0 END) as draft_count,
-              SUM(CASE WHEN p.fk_statut = 1 THEN 1 ELSE 0 END) as opened_count,
-              SUM(CASE WHEN p.fk_statut = 2 THEN 1 ELSE 0 END) as closed_count,
+              COUNT(DISTINCT CASE WHEN p.fk_statut = 0 THEN p.rowid END) as draft_count,
+              COUNT(DISTINCT CASE WHEN p.fk_statut = 1 THEN p.rowid END) as opened_count,
+              COUNT(DISTINCT CASE WHEN p.fk_statut = 2 THEN p.rowid END) as closed_count,
+              -- Projets gagnes / perdus (statut d'opportunite WON / LOST), comptes une fois par projet
+              COUNT(DISTINCT CASE WHEN cls.code = 'WON' THEN p.rowid END) as won_count,
+              COUNT(DISTINCT CASE WHEN cls.code = 'LOST' THEN p.rowid END) as lost_count,
               -- CHAMPS STATISTIQUES FINANCIERS
               SUM(CASE WHEN f.fk_statut >= 1 THEN f.total_ttc ELSE 0 END) as total_invoiced,
               SUM(CASE WHEN f.fk_statut >= 1 THEN COALESCE(pf_sum.amount_paid, 0) ELSE 0 END) as total_paid,
@@ -626,7 +629,19 @@ if ($stats_obj) {
     
     print '<td colspan="2"></td>';
     print '</tr>';
-    
+
+    // Projets enregistres vs projets gagnes
+    $won_rate = ($stats_obj->total_projects > 0) ? round(100 * $stats_obj->won_count / $stats_obj->total_projects, 1) : 0;
+    print '<tr class="oddeven">';
+    print '<td class="nowrap"><span class="fas fa-folder fa-fw"></span> Projets enregistrés</td>';
+    print '<td class="nowrap right"><span class="badge badge-info">'.((int) $stats_obj->total_projects).'</span></td>';
+    print '<td class="nowrap"><span class="fas fa-trophy fa-fw"></span> Projets gagnés</td>';
+    print '<td class="nowrap right"><span class="badge badge-success">'.((int) $stats_obj->won_count).'</span>';
+    print ' <span class="opacitymedium">/ perdus '.((int) $stats_obj->lost_count).'</span></td>';
+    print '<td class="nowrap"><span class="fas fa-percent fa-fw"></span> Taux de réussite (gagnés / enregistrés)</td>';
+    print '<td class="nowrap right"><strong style="color: green;">'.price($won_rate, 0, $langs, 1, 1, 1).' %</strong></td>';
+    print '</tr>';
+
     print '</table>';
     print '</div>';
     print '</div>';
