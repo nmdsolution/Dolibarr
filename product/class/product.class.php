@@ -4988,6 +4988,53 @@ class Product extends CommonObject
 	}
 
 	/**
+	 * Return HTML block for tooltip with physical stock per warehouse
+	 *
+	 * @return	string		HTML (empty if stock module disabled or no permission)
+	 */
+	public function getTooltipStockByWarehouse()
+	{
+		global $conf, $langs, $user;
+		static $cache = array();
+
+		if (empty($this->id) || !isModEnabled('stock') || empty($user->rights->stock->lire)) {
+			return '';
+		}
+		if (isset($cache[$this->id])) {
+			return $cache[$this->id];
+		}
+
+		$langs->load("stocks");
+		$lines = array();
+		$total = 0;
+
+		$sql = "SELECT e.ref, e.lieu, ps.reel";
+		$sql .= " FROM ".$this->db->prefix()."product_stock as ps";
+		$sql .= " INNER JOIN ".$this->db->prefix()."entrepot as e ON e.rowid = ps.fk_entrepot";
+		$sql .= " WHERE ps.fk_product = ".((int) $this->id);
+		$sql .= " AND e.entity IN (".getEntity('stock').")";
+		$sql .= " AND ps.reel <> 0";
+		$sql .= " ORDER BY e.ref";
+		$resql = $this->db->query($sql);
+		if ($resql) {
+			while ($obj = $this->db->fetch_object($resql)) {
+				$name = $obj->ref.($obj->lieu && $obj->lieu != $obj->ref ? ' ('.$obj->lieu.')' : '');
+				$lines[] = '&nbsp;&nbsp;- '.$name.' : <b>'.price2num($obj->reel, 'MS').'</b>';
+				$total += $obj->reel;
+			}
+			$this->db->free($resql);
+		}
+
+		$out = '<br><br><b>'.$langs->trans("PhysicalStock").'</b>: <b>'.price2num($total, 'MS').'</b>';
+		if (count($lines)) {
+			$out .= '<br>'.implode('<br>', $lines);
+		}
+
+		$cache[$this->id] = $out;
+		return $out;
+	}
+
+	/**
 	 *    Return clicable link of object (with eventually picto)
 	 *
 	 * @param	int		$withpicto				Add picto into link
@@ -5052,33 +5099,8 @@ class Product extends CommonObject
 			if ($this->weight) {
 				$label .= "<br><b>".$langs->trans("Weight").'</b>: '.$this->weight.' '.measuringUnitString(0, "weight", $this->weight_units);
 			}
-			$labelsize = "";
-			if ($this->length) {
-				$labelsize .= ($labelsize ? " - " : "")."<b>".$langs->trans("Length").'</b>: '.$this->length.' '.measuringUnitString(0, 'size', $this->length_units);
-			}
-			if ($this->width) {
-				$labelsize .= ($labelsize ? " - " : "")."<b>".$langs->trans("Width").'</b>: '.$this->width.' '.measuringUnitString(0, 'size', $this->width_units);
-			}
-			if ($this->height) {
-				$labelsize .= ($labelsize ? " - " : "")."<b>".$langs->trans("Height").'</b>: '.$this->height.' '.measuringUnitString(0, 'size', $this->height_units);
-			}
-			if ($labelsize) {
-				$label .= "<br>".$labelsize;
-			}
-
-			$labelsurfacevolume = "";
-			if ($this->surface) {
-				$labelsurfacevolume .= ($labelsurfacevolume ? " - " : "")."<b>".$langs->trans("Surface").'</b>: '.$this->surface.' '.measuringUnitString(0, 'surface', $this->surface_units);
-			}
-			if ($this->volume) {
-				$labelsurfacevolume .= ($labelsurfacevolume ? " - " : "")."<b>".$langs->trans("Volume").'</b>: '.$this->volume.' '.measuringUnitString(0, 'volume', $this->volume_units);
-			}
-			if ($labelsurfacevolume) {
-				$label .= "<br>".$labelsurfacevolume;
-			}
-		}
-		if (!empty($this->pmp) && $this->pmp) {
-			$label .= "<br><b>".$langs->trans("PMPValue").'</b>: '.price($this->pmp, 0, '', 1, -1, -1, $conf->currency);
+			// Apercu des quantites par entrepot (dimensions, surface et PMP retires de l'apercu)
+			$label .= $this->getTooltipStockByWarehouse();
 		}
 
 		if (isModEnabled('accounting')) {

@@ -78,6 +78,15 @@ $childids = $user->getAllChildIds(1);
 // fetch optionals attributes and labels
 $extrafields->fetch_name_optionals_label($object->table_element);
 
+// Champ "Commission" purement informatif (aucun impact sur les calculs) : cree une seule fois comme attribut supplementaire
+if (empty($extrafields->attributes[$object->table_element]['label']['commission'])) {
+	// list=1 : visible en creation, fiche et liste ; totalizable=1 : total en bas de la liste
+	$resaddef = $extrafields->addExtraField('commission', 'Commission', 'price', 10, '24,8', $object->table_element, 0, 0, '', '', 1, '', '1', '', '', '', '', '1', 1);
+	if ($resaddef > 0) {
+		$extrafields->fetch_name_optionals_label($object->table_element, true);
+	}
+}
+
 // Initialize technical object to manage hooks of page. Note that conf->hooks_modules contains array of hook context
 $hookmanager->initHooks(array('salarycard', 'globalcard'));
 
@@ -307,6 +316,13 @@ if ($action == 'add' && empty($cancel)) {
 		if (empty($error)) {
 			$db->commit();
 
+			// Pieces jointes envoyees depuis le formulaire de creation
+			if (!empty($_FILES['salaryfiles']['name']) && is_array($_FILES['salaryfiles']['name']) && implode('', $_FILES['salaryfiles']['name']) !== '') {
+				require_once DOL_DOCUMENT_ROOT.'/core/lib/files.lib.php';
+				$upload_dir = $conf->salaries->dir_output.'/'.dol_sanitizeFileName($object->id);
+				dol_add_file_process($upload_dir, 0, 1, 'salaryfiles', '', null, '', 1, $object);
+			}
+
 			if (GETPOST('saveandnew', 'alpha')) {
 				setEventMessages($langs->trans("RecordSaved"), '', 'mesgs');
 				header("Location: card.php?action=create&fk_project=" . urlencode($projectid) . "&accountid=" . urlencode($accountid) . '&paymenttype=' . urlencode(GETPOST('paymenttype', 'az09')) . '&datepday=' . GETPOST("datepday", 'int') . '&datepmonth=' . GETPOST("datepmonth", 'int') . '&datepyear=' . GETPOST("datepyear", 'int'));
@@ -482,7 +498,7 @@ if ($action == 'create' && $permissiontoadd) {
 		$datesp = dol_get_first_day($pastmonthyear, $pastmonth, false); $dateep = dol_get_last_day($pastmonthyear, $pastmonth, false);
 	}
 
-	print '<form name="salary" action="'.$_SERVER["PHP_SELF"].'" method="POST">';
+	print '<form name="salary" action="'.$_SERVER["PHP_SELF"].'" method="POST" enctype="multipart/form-data">';
 	print '<input type="hidden" name="token" value="'.newToken().'">';
 	print '<input type="hidden" name="action" value="add">';
 	if ($backtopage) {
@@ -575,6 +591,12 @@ if ($action == 'create' && $permissiontoadd) {
 	print '<tr>';
 	print '<td class="tdtop">'.$langs->trans("Comments").'</td>';
 	print '<td class="tdtop"><textarea name="note" wrap="soft" cols="60" rows="'.ROWS_3.'">'.GETPOST('note', 'restricthtml').'</textarea></td>';
+	print '</tr>';
+
+	// Pieces jointes
+	print '<tr>';
+	print '<td class="tdtop">'.$langs->trans("AttachedFiles").'</td>';
+	print '<td><input type="file" class="flat minwidth400" name="salaryfiles[]" multiple></td>';
 	print '</tr>';
 
 
