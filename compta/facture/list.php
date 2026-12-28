@@ -824,7 +824,23 @@ if (!empty($searchCategoryProductList)) {
 			$searchCategoryProductSqlList[] = "NOT EXISTS (SELECT ck.fk_product FROM ".MAIN_DB_PREFIX."categorie_product as ck, ".MAIN_DB_PREFIX."facturedet as fd WHERE fd.fk_facture = f.rowid AND fd.fk_product = ck.fk_product)";
 		} elseif (intval($searchCategoryProduct) > 0) {
 			if ($searchCategoryProductOperator == 0) {
-				$searchCategoryProductSqlList[] = " EXISTS (SELECT ck.fk_product FROM ".MAIN_DB_PREFIX."categorie_product as ck, ".MAIN_DB_PREFIX."facturedet as fd WHERE fd.fk_facture = f.rowid AND fd.fk_product = ck.fk_product AND ck.fk_categorie = ".((int) $searchCategoryProduct).")";
+				// Inclure aussi les sous-categories (ex : CONSOMMABLES > FILMS AGFA)
+				$catidswithchildren = array((int) $searchCategoryProduct);
+				$cattoscan = array((int) $searchCategoryProduct);
+				while (!empty($cattoscan)) {
+					$rescat = $db->query("SELECT rowid FROM ".MAIN_DB_PREFIX."categorie WHERE type = 0 AND fk_parent IN (".$db->sanitize(implode(',', $cattoscan)).")");
+					$cattoscan = array();
+					if ($rescat) {
+						while ($objcat = $db->fetch_object($rescat)) {
+							if (!in_array((int) $objcat->rowid, $catidswithchildren)) {
+								$catidswithchildren[] = (int) $objcat->rowid;
+								$cattoscan[] = (int) $objcat->rowid;
+							}
+						}
+						$db->free($rescat);
+					}
+				}
+				$searchCategoryProductSqlList[] = " EXISTS (SELECT ck.fk_product FROM ".MAIN_DB_PREFIX."categorie_product as ck, ".MAIN_DB_PREFIX."facturedet as fd WHERE fd.fk_facture = f.rowid AND fd.fk_product = ck.fk_product AND ck.fk_categorie IN (".$db->sanitize(implode(',', $catidswithchildren))."))";
 			} else {
 				$listofcategoryid .= ($listofcategoryid ? ', ' : '') .((int) $searchCategoryProduct);
 			}
